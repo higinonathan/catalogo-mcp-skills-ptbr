@@ -1,0 +1,502 @@
+(() => {
+  const PAGE_SIZE = 60;
+  const STORAGE_KEY = 'catalogo-mcp-skills-v1';
+
+  const PRICE_LABELS = {
+    gratuita: 'Gratuita',
+    freemium: 'Freemium / API externa',
+    'paga-uso': 'Paga por uso',
+    paga: 'Paga'
+  };
+
+  let data = null;
+  let nicheMap = new Map();
+
+  const state = {
+    niche: 'all',
+    price: 'all',
+    query: '',
+    sort: 'stars',
+    visibleLimit: PAGE_SIZE
+  };
+
+  const $ = (sel) => document.querySelector(sel);
+  const esc = (str) => String(str || '').replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+
+  function initials(name) {
+    const clean = String(name || 'M').replace(/[^a-zA-Z0-9\s]/g, ' ').trim();
+    const parts = clean.split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+    return clean.slice(0, 2).toUpperCase() || 'MC';
+  }
+
+  function formatNum(n) {
+    return Number(n || 0).toLocaleString('pt-BR');
+  }
+
+  function saveTheme(theme) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ theme }));
+    } catch {}
+  }
+
+  function initTheme() {
+    const btn = $('#theme-toggle');
+    if (!btn) return;
+    btn.addEventListener('click', () => {
+      const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = next;
+      saveTheme(next);
+    });
+  }
+
+  function initScrollProgress() {
+    const bar = $('#scroll-progress');
+    if (!bar) return;
+    window.addEventListener('scroll', () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const pct = max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0;
+      bar.style.width = `${pct}%`;
+    }, { passive: true });
+  }
+
+  function matchesQuery(item, q) {
+    if (!q) return true;
+    const hay = [
+      item.name,
+      item.owner,
+      item.maker,
+      item.descPt,
+      item.descEn,
+      item.license,
+      item.whenToUse,
+      item.catchPt,
+      nicheMap.get(item.niche)?.label || ''
+    ].join(' ').toLowerCase();
+    return q.split(/\s+/).every((token) => hay.includes(token));
+  }
+
+  function matchesFilters(item) {
+    if (state.niche !== 'all' && item.niche !== state.niche) return false;
+    if (state.price !== 'all' && item.pricing !== state.price) return false;
+    if (!matchesQuery(item, state.query.trim().toLowerCase())) return false;
+    return true;
+  }
+
+  function sortRepos(list) {
+    const arr = [...list];
+    if (state.sort === 'name') {
+      arr.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+    } else if (state.sort === 'free') {
+      const rank = { gratuita: 0, freemium: 1, 'paga-uso': 2, paga: 3 };
+      arr.sort((a, b) => (rank[a.pricing] - rank[b.pricing]) || (b.stars - a.stars));
+    } else {
+      arr.sort((a, b) => b.stars - a.stars);
+    }
+    return arr;
+  }
+
+  function renderBars() {
+    const wrap = $('#niche-bars');
+    if (!wrap) return;
+    const counts = data.meta.nicheCounts;
+    const sorted = [...data.niches].sort((a, b) => (counts[b.id] || 0) - (counts[a.id] || 0));
+    const maxVal = Math.max(...sorted.map((n) => counts[n.id] || 0), 1);
+
+    wrap.innerHTML = sorted.map((n) => {
+      const c = counts[n.id] || 0;
+      const pct = Math.max(4, Math.round((c / maxVal) * 100));
+      const active = state.niche === n.id ? 'active' : '';
+      return `
+        <button type="button" class="bar-row ${active}" data-niche="${esc(n.id)}" title="Filtrar por ${esc(n.label)}">
+          <span class="bar-label">${esc(n.label)}</span>
+          <span class="bar-track"><span class="bar-fill" style="width:${pct}%"></span></span>
+          <span class="bar-val">${formatNum(c)}</span>
+        </button>
+      `;
+    }).join('');
+
+    wrap.querySelectorAll('.bar-row').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.niche;
+        state.niche = state.niche === target ? 'all' : target;
+        state.visibleLimit = PAGE_SIZE;
+        renderAll();
+        document.querySelector('.filter-window')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+  }
+
+  function renderNicheChips() {
+    const row = $('#niche-filters');
+    if (!row) return;
+    const counts = data.meta.nicheCounts;
+    const allBtn = `
+      <button type="button" class="filter-chip ${state.niche === 'all' ? 'active' : ''}" data-niche="all" aria-pressed="${state.niche === 'all'}">
+        Todos <span class="chip-count">${formatNum(data.meta.totalAll)}</span>
+      </button>
+    `;
+    const chips = data.niches.map((n) => {
+      const active = state.niche === n.id;
+      return `
+        <button type="button" class="filter-chip ${active ? 'active' : ''}" data-niche="${esc(n.id)}" aria-pressed="${active}">
+          ${esc(n.label)} <span class="chip-count">${formatNum(counts[n.id] || 0)}</span>
+        </button>
+      `;
+    }).join('');
+
+    row.innerHTML = allBtn + chips;
+    row.querySelectorAll('.filter-chip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.niche = btn.dataset.niche;
+        state.visibleLimit = PAGE_SIZE;
+        renderAll();
+      });
+    });
+  }
+
+  function renderPriceCounts() {
+    $('#pc-all').textContent = formatNum(data.meta.totalAll);
+    $('#pc-gratuita').textContent = formatNum(data.meta.pricingCounts.gratuita || 0);
+    $('#pc-freemium').textContent = formatNum(data.meta.pricingCounts.freemium || 0);
+    $('#pc-paga-uso').textContent = formatNum(data.meta.pricingCounts['paga-uso'] || 0);
+
+    document.querySelectorAll('#price-filters .filter-chip').forEach((btn) => {
+      const active = btn.dataset.price === state.price;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+  }
+
+  function avatarHtml(item) {
+    if (item.avatarUrl) {
+      return `<img class="avatar" src="${esc(item.avatarUrl)}" alt="" width="40" height="40" loading="lazy" onerror="this.outerHTML='<div class=&quot;monogram&quot;>${esc(initials(item.name))}</div>'">`;
+    }
+    return `<div class="monogram" aria-hidden="true">${esc(initials(item.name))}</div>`;
+  }
+
+  function cardFeaturedHtml(item) {
+    const nicheLabel = nicheMap.get(item.niche)?.label || item.niche;
+    const urlLabel = item.githubUrl ? item.githubUrl.replace(/^https?:\/\//, '') : item.officialUrl.replace(/^https?:\/\//, '');
+    const priceCls = item.pricing === 'gratuita' ? 'tag-free' : 'tag-price';
+
+    return `
+      <article class="window repo-card">
+        <div class="win-chrome">
+          <div class="win-dots" aria-hidden="true">
+            <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+          </div>
+          <span class="win-url">${esc(urlLabel)}</span>
+          <span class="win-meta">${esc(PRICE_LABELS[item.pricing] || item.pricing)}</span>
+        </div>
+        <div class="card-body">
+          <div class="card-top">
+            ${avatarHtml(item)}
+            <div class="card-identity">
+              <div class="card-owner">${esc(item.maker)} · Destaque verificado</div>
+              <h3 class="card-title">${esc(item.name)}</h3>
+            </div>
+          </div>
+
+          <p class="card-desc">${esc(item.descPt)}</p>
+
+          <div class="tag-row">
+            <span class="tag">${esc(nicheLabel)}</span>
+            <span class="tag ${priceCls}">${esc(item.priceShort)}</span>
+            <span class="tag">${esc(item.license)}</span>
+          </div>
+
+          <div class="callout">
+            <strong>Quando usar:</strong> ${esc(item.whenToUse)}<br>
+            <strong>Atenção:</strong> ${esc(item.catchPt)}
+          </div>
+
+          <div class="card-actions">
+            <div class="action-links">
+              <button type="button" class="btn-link" data-open="${esc(item.id)}">Detalhes</button>
+              ${item.githubUrl
+                ? `<a class="btn-link btn-link-accent" href="${esc(item.githubUrl)}" target="_blank" rel="noopener">GitHub <svg class="ic" aria-hidden="true"><use href="#i-out"/></svg></a>`
+                : `<a class="btn-link btn-link-accent" href="${esc(item.officialUrl)}" target="_blank" rel="noopener">Site oficial <svg class="ic" aria-hidden="true"><use href="#i-out"/></svg></a>`
+              }
+            </div>
+            <a class="win-url" href="${esc(item.toolcatchUrl)}" target="_blank" rel="noopener">ver preço</a>
+          </div>
+        </div>
+      </article>
+    `;
+  }
+
+  function cardRepoHtml(item) {
+    const nicheLabel = nicheMap.get(item.niche)?.label || item.niche;
+    const urlLabel = `github.com/${item.fullName}`;
+    const priceCls = item.pricing === 'gratuita' ? 'tag-free' : 'tag-price';
+
+    return `
+      <article class="window repo-card">
+        <div class="win-chrome">
+          <div class="win-dots" aria-hidden="true">
+            <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+          </div>
+          <span class="win-url">${esc(urlLabel)}</span>
+          <span class="star-pill" title="${formatNum(item.stars)} estrelas">
+            <svg class="ic" aria-hidden="true"><use href="#i-star"/></svg>
+            ${esc(item.starsLabel)}
+          </span>
+        </div>
+        <div class="card-body">
+          <div class="card-top">
+            ${avatarHtml(item)}
+            <div class="card-identity">
+              <div class="card-owner">${esc(item.owner)} /</div>
+              <h3 class="card-title">${esc(item.name)}</h3>
+            </div>
+          </div>
+
+          <p class="card-desc">${esc(item.descPt)}</p>
+
+          <div class="tag-row">
+            <span class="tag">${esc(nicheLabel)}</span>
+            <span class="tag ${priceCls}">${esc(PRICE_LABELS[item.pricing] || 'Gratuita')}</span>
+            <span class="tag">${esc(item.license)}</span>
+          </div>
+
+          <div class="card-actions">
+            <div class="action-links">
+              <button type="button" class="btn-link" data-open="${esc(item.id)}">Detalhes</button>
+              <a class="btn-link btn-link-accent" href="${esc(item.githubUrl)}" target="_blank" rel="noopener">
+                Abrir no GitHub
+                <svg class="ic" aria-hidden="true"><use href="#i-out"/></svg>
+              </a>
+            </div>
+            <span class="win-meta">${item.isTranslated ? 'PT-BR' : 'Adaptado'}</span>
+          </div>
+        </div>
+      </article>
+    `;
+  }
+
+  function openModal(id) {
+    const item = data.featured.find((x) => x.id === id) || data.repos.find((x) => x.id === id);
+    if (!item) return;
+
+    const niche = nicheMap.get(item.niche);
+    const backdrop = $('#modal-backdrop');
+    const urlEl = $('#modal-url');
+    const body = $('#modal-body');
+
+    urlEl.textContent = (item.githubUrl || item.officialUrl).replace(/^https?:\/\//, '');
+    const cloneCmd = item.githubUrl ? `git clone ${item.githubUrl}.git` : '';
+
+    body.innerHTML = `
+      <div>
+        <div class="card-owner">${esc(item.maker || item.owner)} · ${esc(niche ? niche.label : item.niche)}</div>
+        <h3 class="modal-title" id="modal-title">${esc(item.name)}</h3>
+      </div>
+
+      <div class="tag-row">
+        <span class="tag ${item.pricing === 'gratuita' ? 'tag-free' : 'tag-price'}">${esc(item.priceShort)}</span>
+        <span class="tag">${esc(item.license)}</span>
+        ${item.stars ? `<span class="tag">${esc(item.starsLabel)} estrelas</span>` : ''}
+      </div>
+
+      <p class="card-desc">${esc(item.descPt)}</p>
+
+      ${item.featured ? `
+        <div class="callout">
+          <strong>Quando usar:</strong> ${esc(item.whenToUse)}<br>
+          <strong>Detalhe de preço:</strong> ${esc(item.priceDetail)} (${esc(item.paidOption)})<br>
+          <strong>Atenção / Limite:</strong> ${esc(item.catchPt)}
+        </div>
+      ` : ''}
+
+      ${cloneCmd ? `
+        <div class="code-cmd">
+          <code>${esc(cloneCmd)}</code>
+          <button type="button" class="copy-btn" data-copy="${esc(cloneCmd)}">Copiar</button>
+        </div>
+      ` : ''}
+
+      ${item.descEn ? `
+        <div class="modal-en">
+          <strong>Descrição original (EN):</strong> ${esc(item.descEn)}
+        </div>
+      ` : ''}
+
+      <div class="action-links">
+        ${item.githubUrl ? `<a class="btn-link btn-link-accent" href="${esc(item.githubUrl)}" target="_blank" rel="noopener">Abrir no GitHub <svg class="ic" aria-hidden="true"><use href="#i-out"/></svg></a>` : ''}
+        ${item.officialUrl && item.officialUrl !== item.githubUrl ? `<a class="btn-link" href="${esc(item.officialUrl)}" target="_blank" rel="noopener">Página oficial <svg class="ic" aria-hidden="true"><use href="#i-out"/></svg></a>` : ''}
+        ${item.toolcatchUrl ? `<a class="btn-link" href="${esc(item.toolcatchUrl)}" target="_blank" rel="noopener">Ficha ToolCatch <svg class="ic" aria-hidden="true"><use href="#i-out"/></svg></a>` : ''}
+      </div>
+    `;
+
+    body.querySelectorAll('.copy-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(btn.dataset.copy);
+          btn.textContent = 'Copiado!';
+          setTimeout(() => { btn.textContent = 'Copiar'; }, 1400);
+        } catch {
+          btn.textContent = 'Erro ao copiar';
+        }
+      });
+    });
+
+    backdrop.hidden = false;
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeModal() {
+    $('#modal-backdrop').hidden = true;
+    document.body.style.overflow = '';
+  }
+
+  function renderNote(totalShown) {
+    const note = $('#niche-note');
+    if (!note) return;
+    const parts = [];
+    if (state.niche === 'all') {
+      parts.push('Todos os nichos');
+    } else {
+      const n = nicheMap.get(state.niche);
+      parts.push(`Nicho: ${n.label} (${n.desc})`);
+    }
+    if (state.price !== 'all') {
+      parts.push(`Preço: ${PRICE_LABELS[state.price] || state.price}`);
+    }
+    if (state.query.trim()) {
+      parts.push(`Busca: "${state.query.trim()}"`);
+    }
+    note.textContent = `${parts.join(' · ')} · ${formatNum(totalShown)} resultado(s) encontrado(s).`;
+  }
+
+  function bindCardOpeners(container) {
+    container.querySelectorAll('[data-open]').forEach((btn) => {
+      btn.addEventListener('click', () => openModal(btn.dataset.open));
+    });
+  }
+
+  function renderAll() {
+    renderBars();
+    renderNicheChips();
+    renderPriceCounts();
+
+    const filteredFeatured = data.featured.filter(matchesFilters);
+    const filteredRepos = sortRepos(data.repos.filter(matchesFilters));
+    const totalFiltered = filteredFeatured.length + filteredRepos.length;
+
+    $('#active-count').textContent = `${formatNum(totalFiltered)} exibido(s)`;
+    $('#featured-count').textContent = `${formatNum(filteredFeatured.length)} item(ns)`;
+    $('#repos-count').textContent = `${formatNum(filteredRepos.length)} item(ns)`;
+    renderNote(totalFiltered);
+
+    const featGrid = $('#featured-grid');
+    const featEmpty = $('#featured-empty');
+    featGrid.innerHTML = filteredFeatured.map(cardFeaturedHtml).join('');
+    featEmpty.hidden = filteredFeatured.length > 0;
+    bindCardOpeners(featGrid);
+
+    const reposGrid = $('#repos-grid');
+    const reposEmpty = $('#repos-empty');
+    const slice = filteredRepos.slice(0, state.visibleLimit);
+    reposGrid.innerHTML = slice.map(cardRepoHtml).join('');
+    reposEmpty.hidden = filteredRepos.length > 0;
+    bindCardOpeners(reposGrid);
+
+    const pager = $('#pager');
+    const loadMore = $('#load-more');
+    const loadAll = $('#load-all');
+    const pagerInfo = $('#pager-info');
+    if (filteredRepos.length > state.visibleLimit) {
+      pager.hidden = false;
+      const remaining = filteredRepos.length - slice.length;
+      loadMore.textContent = `Carregar mais ${Math.min(PAGE_SIZE, remaining)}`;
+      loadAll.textContent = `Mostrar todos (${formatNum(filteredRepos.length)})`;
+      pagerInfo.textContent = `Exibindo ${formatNum(slice.length)} de ${formatNum(filteredRepos.length)} projetos.`;
+    } else {
+      pager.hidden = true;
+    }
+  }
+
+  function bindEvents() {
+    const searchInput = $('#search-input');
+    let timer = null;
+    searchInput.addEventListener('input', () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        state.query = searchInput.value;
+        state.visibleLimit = PAGE_SIZE;
+        renderAll();
+      }, 120);
+    });
+
+    $('#sort-select').addEventListener('change', (e) => {
+      state.sort = e.target.value;
+      renderAll();
+    });
+
+    document.querySelectorAll('#price-filters .filter-chip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.price = btn.dataset.price;
+        state.visibleLimit = PAGE_SIZE;
+        renderAll();
+      });
+    });
+
+    $('#reset-filters').addEventListener('click', () => {
+      state.niche = 'all';
+      state.price = 'all';
+      state.query = '';
+      state.sort = 'stars';
+      state.visibleLimit = PAGE_SIZE;
+      searchInput.value = '';
+      $('#sort-select').value = 'stars';
+      renderAll();
+    });
+
+    $('#load-more').addEventListener('click', () => {
+      state.visibleLimit += PAGE_SIZE;
+      renderAll();
+    });
+
+    $('#load-all').addEventListener('click', () => {
+      state.visibleLimit = 5000;
+      renderAll();
+    });
+
+    $('#modal-close').addEventListener('click', closeModal);
+    $('#modal-backdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'modal-backdrop') closeModal();
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeModal();
+    });
+  }
+
+  async function init() {
+    initTheme();
+    initScrollProgress();
+    try {
+      const res = await fetch('data/catalog.json');
+      if (!res.ok) throw new Error('Falha ao carregar data/catalog.json');
+      data = await res.json();
+      nicheMap = new Map(data.niches.map((n) => [n.id, n]));
+
+      $('#meta-updated').textContent = `Atualizado em ${data.meta.updatedAt}`;
+      $('#stat-total').textContent = formatNum(data.meta.totalAll);
+      $('#stat-free').textContent = formatNum(data.meta.pricingCounts.gratuita || 0);
+      $('#stat-freemium').textContent = formatNum((data.meta.pricingCounts.freemium || 0) + (data.meta.pricingCounts['paga-uso'] || 0));
+      $('#stat-niches').textContent = formatNum(data.niches.length);
+
+      bindEvents();
+      renderAll();
+    } catch (err) {
+      $('#active-count').textContent = 'Erro ao carregar catálogo';
+      $('#repos-empty').hidden = false;
+      $('#repos-empty').textContent = `Não foi possível carregar os dados (${err.message}).`;
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+})();

@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f3ef">
+  <meta name="description" content="Catálogo completo em PT-BR com 13 add-ons verificados e 1.313 projetos open-source de MCP e Skills do ToolCatch, separados por nicho e modelo de preço.">
+  <title>Catálogo de MCPs e Skills · Studio Lookbook Editorial</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    try {
+      const s = JSON.parse(localStorage.getItem('catalogo-mcp-skills-v1') || '{}');
+      if (s.theme === 'dark' || s.theme === 'light') {
+        document.documentElement.dataset.theme = s.theme;
+      }
+    } catch {}
+  </script>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+
+  <!-- Icones SVG minimalistas -->
+  <svg style="display:none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="i-out" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></symbol>
+    <symbol id="i-git" viewBox="0 0 24 24"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+  </svg>
+
+  <!-- Cabecalho fixo -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#topo">
+        <span class="brand-mark" aria-hidden="true">M</span>
+        <span class="brand-text">MCPs &amp; Skills</span>
+      </a>
+      <nav class="topnav" aria-label="Navegação principal">
+        <a href="#destaques">Destaques</a>
+        <a href="#catalogo">Open-Source</a>
+        <a href="#sobre-precos">Preços</a>
+        <a class="nav-ext" href="https://toolcatch.app/mcp-skills/" target="_blank" rel="noopener">
+          Fonte ToolCatch
+          <svg class="ic" aria-hidden="true"><use href="#i-out"/></svg>
+        </a>
+      </nav>
+      <div class="topbar-actions">
+        <button class="icon-btn" id="theme-toggle" type="button" aria-label="Alternar tema claro e escuro" title="Alternar tema">
+          <svg class="ic ic-sun" aria-hidden="true"><use href="#i-sun"/></svg>
+          <svg class="ic ic-moon" aria-hidden="true"><use href="#i-moon"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="topo" class="container">
+    <!-- Capa Editorial (Janela macOS principal) -->
+    <section class="window cover-window" aria-labelledby="cover-title">
+      <div class="win-chrome">
+        <div class="win-dots" aria-hidden="true">
+          <span class="dot red"></span>
+          <span class="dot yellow"></span>
+          <span class="dot green"></span>
+        </div>
+        <span class="win-url">higinonathan.github.io/catalogo-mcp-skills-ptbr</span>
+        <span class="win-meta" id="meta-updated">Atualizado em 31/12/2026</span>
+      </div>
+
+      <div class="cover-body">
+        <div class="cover-grid">
+          <div class="cover-copy">
+            <h1 id="cover-title">Catálogo de MCPs e Skills</h1>
+            <p class="cover-lead">
+              Guia visual em português com os 13 add-ons verificados e todos os 1.313 projetos open-source listados no ToolCatch. Clique em um nicho ou modelo de preço para filtrar apenas o que importa para o seu fluxo.
+            </p>
+            <div class="cover-stats" aria-label="Resumo do catálogo">
+              <div class="stat">
+                <strong id="stat-total">1.326</strong>
+                <span>itens no total</span>
+              </div>
+              <div class="stat">
+                <strong id="stat-free">1.252</strong>
+                <span>gratuitas</span>
+              </div>
+              <div class="stat">
+                <strong id="stat-freemium">73</strong>
+                <span>freemium / API</span>
+              </div>
+              <div class="stat">
+                <strong id="stat-niches">11</strong>
+                <span>nichos</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="cover-chart-box">
+            <div class="chart-head">
+              <h2>Distribuição por nicho</h2>
+              <span>Clique para filtrar</span>
+            </div>
+            <div class="niche-bars" id="niche-bars" aria-label="Gráfico de distribuição por nicho"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Painel de Filtros (Nichos exclusivos + Preco + Busca) -->
+    <section class="window filter-window" aria-label="Filtros do catálogo">
+      <div class="win-chrome">
+        <div class="win-dots" aria-hidden="true">
+          <span class="dot red"></span>
+          <span class="dot yellow"></span>
+          <span class="dot green"></span>
+        </div>
+        <span class="win-url">Filtros ativos · clique em um nicho para isolar as ferramentas</span>
+        <span class="win-meta" id="active-count">Carregando...</span>
+      </div>
+
+      <div class="filter-body">
+        <div class="filter-row">
+          <label class="search-box" for="search-input">
+            <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+            <input id="search-input" type="search" placeholder="Buscar por nome, autor, função ou licença (ex: figma, segurança, pdf, MIT)..." autocomplete="off">
+          </label>
+
+          <div class="filter-controls">
+            <select id="sort-select" class="select-ctrl" aria-label="Ordenar resultados">
+              <option value="stars">Mais estrelas</option>
+              <option value="name">Nome (A-Z)</option>
+              <option value="free">Gratuitas primeiro</option>
+            </select>
+
+            <button type="button" class="btn-subtle" id="reset-filters">
+              <svg class="ic" aria-hidden="true"><use href="#i-reset"/></svg>
+              Limpar
+            </button>
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <span class="filter-label">Modelo de preço</span>
+          <div class="chip-row" id="price-filters" role="group" aria-label="Filtrar por preço">
+            <button type="button" class="filter-chip active" data-price="all" aria-pressed="true">
+              Todas <span class="chip-count" id="pc-all">0</span>
+            </button>
+            <button type="button" class="filter-chip" data-price="gratuita" aria-pressed="false">
+              Gratuitas <span class="chip-count" id="pc-gratuita">0</span>
+            </button>
+            <button type="button" class="filter-chip" data-price="freemium" aria-pressed="false">
+              Freemium / API externa <span class="chip-count" id="pc-freemium">0</span>
+            </button>
+            <button type="button" class="filter-chip" data-price="paga-uso" aria-pressed="false">
+              Paga por uso <span class="chip-count" id="pc-paga-uso">0</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <span class="filter-label">Nichos (exibe apenas o nicho selecionado)</span>
+          <div class="chip-row niche-chips" id="niche-filters" role="group" aria-label="Filtrar por nicho"></div>
+        </div>
+
+        <p class="niche-note" id="niche-note">Exibindo todos os nichos e modelos de preço.</p>
+      </div>
+    </section>
+
+    <!-- Secao 1: 13 Ferramentas em Destaque -->
+    <section id="destaques" class="catalog-section" aria-labelledby="destaques-title">
+      <div class="section-head">
+        <div>
+          <h2 id="destaques-title">1. Ferramentas em Destaque</h2>
+          <p class="section-sub">Os 13 add-ons oficiais verificados no ToolCatch com preço conferido, plano gratuito e aviso de limite.</p>
+        </div>
+        <span class="section-count" id="featured-count">13 itens</span>
+      </div>
+
+      <div class="cards-grid" id="featured-grid"></div>
+      <div class="empty-box" id="featured-empty" hidden>
+        Nenhuma ferramenta em destaque corresponde a esse filtro. Veja os projetos open-source abaixo ou clique em "Limpar".
+      </div>
+    </section>
+
+    <!-- Secao 2: 1.313 Projetos Open-Source -->
+    <section id="catalogo" class="catalog-section" aria-labelledby="catalogo-title">
+      <div class="section-head">
+        <div>
+          <h2 id="catalogo-title">2. Projetos Open-Source no GitHub</h2>
+          <p class="section-sub">Diretório completo com tradução e adaptação em português. Os projetos mais populares têm descrição traduzida manualmente; você pode abrir o texto original nos detalhes.</p>
+        </div>
+        <span class="section-count" id="repos-count">1.313 itens</span>
+      </div>
+
+      <div class="cards-grid" id="repos-grid"></div>
+      <div class="empty-box" id="repos-empty" hidden>
+        Nenhum repositório encontrado para essa busca ou combinação de filtros.
+      </div>
+
+      <div class="pager" id="pager" hidden>
+        <button type="button" class="btn-primary" id="load-more">Carregar mais 60</button>
+        <button type="button" class="btn-outline" id="load-all">Mostrar todos filtrados</button>
+        <span class="pager-info" id="pager-info"></span>
+      </div>
+    </section>
+
+    <!-- Secao 3: Entendendo os modelos de preco -->
+    <section id="sobre-precos" class="window info-window" aria-labelledby="precos-title">
+      <div class="win-chrome">
+        <div class="win-dots" aria-hidden="true">
+          <span class="dot red"></span>
+          <span class="dot yellow"></span>
+          <span class="dot green"></span>
+        </div>
+        <span class="win-url">como-ler-os-precos.md</span>
+        <span class="win-meta">Transparência</span>
+      </div>
+      <div class="info-body">
+        <h2 id="precos-title">3. Como ler os modelos de preço</h2>
+        <div class="info-cols">
+          <div class="info-item">
+            <h3>Gratuitas</h3>
+            <p>Ferramentas e skills open-source sob licenças abertas (MIT, Apache-2.0, GPL-3.0, BSD) que rodam localmente ou sem exigir assinatura paga para começar.</p>
+          </div>
+          <div class="info-item">
+            <h3>Freemium / API externa</h3>
+            <p>Oferecem plano gratuito com limites (ex.: Context7, Figma, Notion, Supabase, Firecrawl) ou código gratuito que pode consumir chaves de API ou serviços pagos de terceiros.</p>
+          </div>
+          <div class="info-item">
+            <h3>Paga por uso</h3>
+            <p>Não cobram mensalidade fixa para configurar, mas aplicam taxa por transação ou consumo real (caso do Stripe MCP: 2,9% + US$ 0,30 por cobrança aprovada).</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <p>Catálogo em português no padrão <strong>Studio Lookbook Editorial</strong> (Bricolage Grotesque + Inter). Dados coletados de <a href="https://toolcatch.app/mcp-skills/" target="_blank" rel="noopener">toolcatch.app/mcp-skills</a>.</p>
+      <p>Revise sempre o código e as permissões de cada repositório antes de instalar no seu agente.</p>
+    </div>
+  </footer>
+
+  <!-- Modal de detalhes -->
+  <div class="modal-backdrop" id="modal-backdrop" hidden>
+    <div class="window modal-window" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="win-chrome">
+        <div class="win-dots" aria-hidden="true">
+          <span class="dot red"></span>
+          <span class="dot yellow"></span>
+          <span class="dot green"></span>
+        </div>
+        <span class="win-url" id="modal-url">github.com</span>
+        <button type="button" class="modal-close" id="modal-close" aria-label="Fechar janela">
+          <svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+</body>
+</html>
