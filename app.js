@@ -2,13 +2,43 @@
   const PAGE_SIZE = 60;
   const FEAT_PAGE_SIZE = 24;
   const STORAGE_KEY = 'catalogo-mcp-skills-v1';
+  const SAVED_KEY = 'catalogo-mcp-skills-saved-v1';
 
   const PRICE_LABELS = {
     gratuita: 'Gratuita',
-    freemium: 'Freemium / API externa',
+    freemium: 'Freemium',
     'paga-uso': 'Paga por uso',
     paga: 'Paga'
   };
+
+  const PRICE_ICONS = {
+    gratuita: 'i-free',
+    freemium: 'i-freemium',
+    'paga-uso': 'i-usage',
+    paga: 'i-paid'
+  };
+
+  function loadSaved() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]');
+      return new Set(Array.isArray(arr) ? arr : []);
+    } catch {
+      return new Set();
+    }
+  }
+
+  function persistSaved() {
+    try {
+      localStorage.setItem(SAVED_KEY, JSON.stringify([...savedIds]));
+    } catch {}
+  }
+
+  const savedIds = loadSaved();
+
+  function priceBadgeHtml(pricing) {
+    const key = PRICE_LABELS[pricing] ? pricing : 'gratuita';
+    return `<span class="price-badge ${esc(key)}" title="Modelo de preço: ${esc(PRICE_LABELS[key])}"><svg class="ic" aria-hidden="true"><use href="#${PRICE_ICONS[key]}"/></svg>${esc(PRICE_LABELS[key])}</span>`;
+  }
 
   let data = null;
   let nicheMap = new Map();
@@ -82,7 +112,11 @@
 
   function matchesFilters(item) {
     if (state.niche !== 'all' && item.niche !== state.niche) return false;
-    if (state.price !== 'all' && item.pricing !== state.price) return false;
+    if (state.price === 'saved') {
+      if (!savedIds.has(item.id)) return false;
+    } else if (state.price !== 'all' && item.pricing !== state.price) {
+      return false;
+    }
     if (!matchesQuery(item, state.query.trim().toLowerCase())) return false;
     return true;
   }
@@ -165,6 +199,7 @@
     $('#pc-freemium').textContent = formatNum(data.meta.pricingCounts.freemium || 0);
     $('#pc-paga-uso').textContent = formatNum(data.meta.pricingCounts['paga-uso'] || 0);
     $('#pc-paga').textContent = formatNum(data.meta.pricingCounts.paga || 0);
+    $('#pc-saved').textContent = formatNum(savedIds.size);
 
     document.querySelectorAll('#price-filters .filter-chip').forEach((btn) => {
       const active = btn.dataset.price === state.price;
@@ -182,8 +217,10 @@
 
   function cardFeaturedHtml(item) {
     const nicheLabel = nicheMap.get(item.niche)?.label || item.niche;
-    const urlLabel = item.githubUrl ? item.githubUrl.replace(/^https?:\/\//, '') : item.officialUrl.replace(/^https?:\/\//, '');
+    const targetUrl = item.githubUrl || item.officialUrl;
+    const urlLabel = targetUrl.replace(/^https?:\/\//, '');
     const priceCls = item.pricing === 'gratuita' ? 'tag-free' : 'tag-price';
+    const isSaved = savedIds.has(item.id);
 
     return `
       <article class="window repo-card">
@@ -191,8 +228,8 @@
           <div class="win-dots" aria-hidden="true">
             <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
           </div>
-          <span class="win-url">${esc(urlLabel)}</span>
-          <span class="win-meta">${esc(PRICE_LABELS[item.pricing] || item.pricing)}</span>
+          <a class="win-url" href="${esc(targetUrl)}" target="_blank" rel="noopener" title="Abrir em nova aba: ${esc(targetUrl)}">${esc(urlLabel)} <svg class="ic" style="width:11px;height:11px" aria-hidden="true"><use href="#i-out"/></svg></a>
+          ${priceBadgeHtml(item.pricing)}
         </div>
         <div class="card-body">
           <div class="card-top">
@@ -201,13 +238,16 @@
               <div class="card-owner">${esc(item.maker)} · ${esc(item.origin || 'Destaque verificado')}</div>
               <h3 class="card-title">${esc(item.name)}</h3>
             </div>
+            <button type="button" class="save-btn ${isSaved ? 'saved' : ''}" data-save="${esc(item.id)}" aria-label="${isSaved ? 'Remover dos salvos' : 'Salvar item'}" title="${isSaved ? 'Salvo' : 'Salvar favorito'}">
+              <svg class="ic" aria-hidden="true"><use href="#i-bookmark"/></svg>
+            </button>
           </div>
 
           <p class="card-desc">${esc(item.descPt)}</p>
 
           <div class="tag-row">
             <span class="tag">${esc(nicheLabel)}</span>
-            <span class="tag ${priceCls}">${esc(item.priceShort)}</span>
+            <span class="tag ${priceCls}"><svg class="ic" style="width:12px;height:12px" aria-hidden="true"><use href="#${PRICE_ICONS[item.pricing] || 'i-free'}"/></svg> ${esc(item.priceShort)}</span>
             <span class="tag">${esc(item.license)}</span>
           </div>
 
@@ -224,7 +264,7 @@
                 : `<a class="btn-link btn-link-accent" href="${esc(item.officialUrl)}" target="_blank" rel="noopener">Site oficial <svg class="ic" aria-hidden="true"><use href="#i-out"/></svg></a>`
               }
             </div>
-            <a class="win-url" href="${esc(item.toolcatchUrl)}" target="_blank" rel="noopener">ver preço</a>
+            <a class="win-url" href="${esc(item.toolcatchUrl)}" target="_blank" rel="noopener">Ver preço oficial <svg class="ic" style="width:11px;height:11px" aria-hidden="true"><use href="#i-out"/></svg></a>
           </div>
         </div>
       </article>
@@ -235,6 +275,7 @@
     const nicheLabel = nicheMap.get(item.niche)?.label || item.niche;
     const urlLabel = `github.com/${item.fullName}`;
     const priceCls = item.pricing === 'gratuita' ? 'tag-free' : 'tag-price';
+    const isSaved = savedIds.has(item.id);
 
     return `
       <article class="window repo-card">
@@ -242,7 +283,7 @@
           <div class="win-dots" aria-hidden="true">
             <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
           </div>
-          <span class="win-url">${esc(urlLabel)}</span>
+          <a class="win-url" href="${esc(item.githubUrl)}" target="_blank" rel="noopener" title="Abrir repositório em nova aba">${esc(urlLabel)} <svg class="ic" style="width:11px;height:11px" aria-hidden="true"><use href="#i-out"/></svg></a>
           <span class="star-pill" title="${formatNum(item.stars)} estrelas">
             <svg class="ic" aria-hidden="true"><use href="#i-star"/></svg>
             ${esc(item.starsLabel)}
@@ -255,13 +296,16 @@
               <div class="card-owner">${esc(item.owner)} /</div>
               <h3 class="card-title">${esc(item.name)}</h3>
             </div>
+            <button type="button" class="save-btn ${isSaved ? 'saved' : ''}" data-save="${esc(item.id)}" aria-label="${isSaved ? 'Remover dos salvos' : 'Salvar item'}" title="${isSaved ? 'Salvo' : 'Salvar favorito'}">
+              <svg class="ic" aria-hidden="true"><use href="#i-bookmark"/></svg>
+            </button>
           </div>
 
           <p class="card-desc">${esc(item.descPt)}</p>
 
           <div class="tag-row">
             <span class="tag">${esc(nicheLabel)}</span>
-            <span class="tag ${priceCls}">${esc(PRICE_LABELS[item.pricing] || 'Gratuita')}</span>
+            ${priceBadgeHtml(item.pricing)}
             <span class="tag">${esc(item.license)}</span>
           </div>
 
@@ -378,6 +422,17 @@
     container.querySelectorAll('[data-open]').forEach((btn) => {
       btn.addEventListener('click', () => openModal(btn.dataset.open));
     });
+    container.querySelectorAll('[data-save]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.save;
+        if (savedIds.has(id)) savedIds.delete(id);
+        else savedIds.add(id);
+        persistSaved();
+        renderPriceCounts();
+        btn.classList.toggle('saved', savedIds.has(id));
+        if (state.price === 'saved') renderAll();
+      });
+    });
   }
 
   function renderAll() {
@@ -436,14 +491,35 @@
 
   function bindEvents() {
     const searchInput = $('#search-input');
+    const searchForm = $('#search-form');
+    const applySearch = (shouldScroll = false) => {
+      state.query = searchInput.value;
+      state.featLimit = FEAT_PAGE_SIZE;
+      state.visibleLimit = PAGE_SIZE;
+      renderAll();
+      if (shouldScroll) {
+        const firstSection = document.querySelector('#destaques');
+        if (firstSection) firstSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    };
+
+    searchForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      applySearch(true);
+    });
+
     let timer = null;
     searchInput.addEventListener('input', () => {
       clearTimeout(timer);
-      timer = setTimeout(() => {
-        state.query = searchInput.value;
-        state.visibleLimit = PAGE_SIZE;
-        renderAll();
-      }, 120);
+      timer = setTimeout(() => applySearch(false), 180);
+    });
+
+    const backTop = $('#back-top');
+    window.addEventListener('scroll', () => {
+      backTop.hidden = window.scrollY < 420;
+    }, { passive: true });
+    backTop.addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     });
 
     $('#sort-select').addEventListener('change', (e) => {

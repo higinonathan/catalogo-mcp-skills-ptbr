@@ -36,6 +36,12 @@
     <symbol id="i-git" viewBox="0 0 24 24"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></symbol>
     <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
     <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+    <symbol id="i-free" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.4 2.4 4.8-5"/></symbol>
+    <symbol id="i-freemium" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" opacity="0.28"/><path d="M12 3v18"/></symbol>
+    <symbol id="i-usage" viewBox="0 0 24 24"><path d="M4 16a8 8 0 1 1 16 0"/><path d="m12 14 4-4"/><circle cx="12" cy="14" r="1.5" fill="currentColor"/></symbol>
+    <symbol id="i-paid" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></symbol>
+    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v16l-6-4-6 4V4z"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></symbol>
   </svg>
 
   <!-- Cabecalho fixo -->
@@ -127,13 +133,18 @@
       </div>
 
       <div class="filter-body">
-        <div class="filter-row">
+        <form class="filter-row" id="search-form" role="search">
           <label class="search-box" for="search-input">
             <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
             <input id="search-input" type="search" placeholder="Buscar por nome, autor, função ou licença (ex: figma, segurança, pdf, MIT)..." autocomplete="off">
           </label>
 
           <div class="filter-controls">
+            <button type="submit" class="btn-primary-ctrl" id="apply-filter">
+              <svg class="ic" aria-hidden="true"><use href="#i-filter"/></svg>
+              Aplicar filtro
+            </button>
+
             <select id="sort-select" class="select-ctrl" aria-label="Ordenar resultados">
               <option value="stars">Mais estrelas</option>
               <option value="name">Nome (A-Z)</option>
@@ -145,7 +156,7 @@
               Limpar
             </button>
           </div>
-        </div>
+        </form>
 
         <div class="filter-group">
           <span class="filter-label">Modelo de preço</span>
@@ -164,6 +175,10 @@
             </button>
             <button type="button" class="filter-chip" data-price="paga" aria-pressed="false">
               Pagas <span class="chip-count" id="pc-paga">0</span>
+            </button>
+            <button type="button" class="filter-chip" id="chip-saved" data-price="saved" aria-pressed="false">
+              <svg class="ic" aria-hidden="true"><use href="#i-bookmark"/></svg>
+              Salvos <span class="chip-count" id="pc-saved">0</span>
             </button>
           </div>
         </div>
@@ -276,5 +291,9 @@
       <div class="modal-body" id="modal-body"></div>
     </div>
   </div>
+  <!-- Botao voltar ao topo -->
+  <button type="button" class="back-top" id="back-top" aria-label="Voltar ao topo" title="Voltar ao topo" hidden>
+    <svg class="ic" aria-hidden="true"><use href="#i-up"/></svg>
+  </button>
 </body>
 </html>
