@@ -324,7 +324,7 @@
                 <svg class="ic" aria-hidden="true"><use href="#i-out"/></svg>
               </a>
             </div>
-            <span class="win-meta">${item.isTranslated ? 'PT-BR' : 'Adaptado'}</span>
+            <span class="win-meta">${item.isTranslated ? 'PT-BR' : 'EN'}</span>
           </div>
         </div>
       </article>
@@ -544,6 +544,7 @@
     document.querySelectorAll('#price-filters .filter-chip').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.price = btn.dataset.price;
+        state.featLimit = FEAT_PAGE_SIZE;
         state.visibleLimit = PAGE_SIZE;
         renderAll();
       });
