@@ -474,6 +474,7 @@
       $('#feat-pager-info').textContent = `Exibindo ${formatNum(featSlice.length)} de ${formatNum(filteredFeatured.length)} ferramentas verificadas.`;
     } else {
       featPager.hidden = true;
+      $('#feat-pager-info').textContent = '';
     }
 
     const reposGrid = $('#repos-grid');
@@ -495,6 +496,7 @@
       pagerInfo.textContent = `Exibindo ${formatNum(slice.length)} de ${formatNum(filteredRepos.length)} projetos.`;
     } else {
       pager.hidden = true;
+      pagerInfo.textContent = '';
     }
   }
 

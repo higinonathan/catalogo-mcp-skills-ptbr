@@ -529,7 +529,10 @@ const featuredOther = allToolsRaw
     const maker = cleanText(t.pairs?.['made by'] || 'ToolCatch');
     const ghOwner = t.githubUrl ? (t.githubUrl.match(/github\.com\/([^\/]+)/)?.[1] || null) : null;
     const license = cleanText(t.pairs?.license || (t.githubUrl ? 'Open source' : 'Proprietário'));
-    const catchPt = t.catchText ? adaptPt(t.catchText) : 'Confira limites e termos atualizados na página oficial.';
+    const rawCatch = cleanText(t.catchText);
+    const catchPt = rawCatch && !/(href=|target=|Post on X|Copy link|rel="noopener"|<\/?[a-z]+>)/i.test(rawCatch)
+      ? adaptPt(rawCatch)
+      : 'Confira limites e termos atualizados na página oficial.';
     return {
       id: `tool-${t.slug}`,
       slug: t.slug,
