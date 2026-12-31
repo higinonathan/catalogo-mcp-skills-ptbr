@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f5f3ef">
-  <meta name="description" content="Catálogo completo em PT-BR com 13 add-ons verificados e 1.313 projetos open-source de MCP e Skills do ToolCatch, separados por nicho e modelo de preço.">
-  <title>Catálogo de MCPs e Skills · Studio Lookbook Editorial</title>
+  <meta name="description" content="Catálogo completo em PT-BR com 217 ferramentas de IA verificadas e 5.201 projetos open-source do ToolCatch, separados por nicho e modelo de preço.">
+  <title>Catálogo de IA, MCPs e Skills · 5.418 Ferramentas</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -49,7 +49,7 @@
         <a href="#destaques">Destaques</a>
         <a href="#catalogo">Open-Source</a>
         <a href="#sobre-precos">Preços</a>
-        <a class="nav-ext" href="https://toolcatch.app/mcp-skills/" target="_blank" rel="noopener">
+        <a class="nav-ext" href="https://toolcatch.app/tools/" target="_blank" rel="noopener">
           Fonte ToolCatch
           <svg class="ic" aria-hidden="true"><use href="#i-out"/></svg>
         </a>
@@ -79,25 +79,25 @@
       <div class="cover-body">
         <div class="cover-grid">
           <div class="cover-copy">
-            <h1 id="cover-title">Catálogo de MCPs e Skills</h1>
+            <h1 id="cover-title">Catálogo de IA, MCPs e Skills</h1>
             <p class="cover-lead">
-              Guia visual em português com os 13 add-ons verificados e todos os 1.313 projetos open-source listados no ToolCatch. Clique em um nicho ou modelo de preço para filtrar apenas o que importa para o seu fluxo.
+              Guia visual em português com todas as 217 ferramentas verificadas das 8 categorias do ToolCatch (Modelos, Agentes, Vídeo, Imagens, Voz, MCPs, Modelos Locais e Pesquisa) e todos os 5.201 projetos open-source do GitHub.
             </p>
             <div class="cover-stats" aria-label="Resumo do catálogo">
               <div class="stat">
-                <strong id="stat-total">1.326</strong>
+                <strong id="stat-total">5.418</strong>
                 <span>itens no total</span>
               </div>
               <div class="stat">
-                <strong id="stat-free">1.252</strong>
+                <strong id="stat-free">4.986</strong>
                 <span>gratuitas</span>
               </div>
               <div class="stat">
-                <strong id="stat-freemium">73</strong>
-                <span>freemium / API</span>
+                <strong id="stat-freemium">432</strong>
+                <span>freemium / pagas</span>
               </div>
               <div class="stat">
-                <strong id="stat-niches">11</strong>
+                <strong id="stat-niches">13</strong>
                 <span>nichos</span>
               </div>
             </div>
@@ -162,6 +162,9 @@
             <button type="button" class="filter-chip" data-price="paga-uso" aria-pressed="false">
               Paga por uso <span class="chip-count" id="pc-paga-uso">0</span>
             </button>
+            <button type="button" class="filter-chip" data-price="paga" aria-pressed="false">
+              Pagas <span class="chip-count" id="pc-paga">0</span>
+            </button>
           </div>
         </div>
 
@@ -174,19 +177,25 @@
       </div>
     </section>
 
-    <!-- Secao 1: 13 Ferramentas em Destaque -->
+    <!-- Secao 1: Ferramentas em Destaque -->
     <section id="destaques" class="catalog-section" aria-labelledby="destaques-title">
       <div class="section-head">
         <div>
-          <h2 id="destaques-title">1. Ferramentas em Destaque</h2>
-          <p class="section-sub">Os 13 add-ons oficiais verificados no ToolCatch com preço conferido, plano gratuito e aviso de limite.</p>
+          <h2 id="destaques-title">1. Ferramentas e Add-ons Verificados</h2>
+          <p class="section-sub">Todas as 217 ferramentas oficiais dos 8 botões do ToolCatch (Modelos, Agentes e Código, Vídeo, Imagens, Voz e Música, MCP e Skills, Modelos Locais e Pesquisa/Texto) com preço conferido e aviso de limite.</p>
         </div>
-        <span class="section-count" id="featured-count">13 itens</span>
+        <span class="section-count" id="featured-count">217 itens</span>
       </div>
 
       <div class="cards-grid" id="featured-grid"></div>
       <div class="empty-box" id="featured-empty" hidden>
-        Nenhuma ferramenta em destaque corresponde a esse filtro. Veja os projetos open-source abaixo ou clique em "Limpar".
+        Nenhuma ferramenta verificada corresponde a esse filtro. Veja os projetos open-source abaixo ou clique em "Limpar".
+      </div>
+
+      <div class="pager" id="featured-pager" hidden>
+        <button type="button" class="btn-primary" id="feat-load-more">Carregar mais 24</button>
+        <button type="button" class="btn-outline" id="feat-load-all">Mostrar todas verificadas</button>
+        <span class="pager-info" id="feat-pager-info"></span>
       </div>
     </section>
 
@@ -195,9 +204,9 @@
       <div class="section-head">
         <div>
           <h2 id="catalogo-title">2. Projetos Open-Source no GitHub</h2>
-          <p class="section-sub">Diretório completo com tradução e adaptação em português. Os projetos mais populares têm descrição traduzida manualmente; você pode abrir o texto original nos detalhes.</p>
+          <p class="section-sub">Todos os 5.201 repositórios únicos somados das 8 categorias do ToolCatch, separados por nicho e ordenáveis por estrelas.</p>
         </div>
-        <span class="section-count" id="repos-count">1.313 itens</span>
+        <span class="section-count" id="repos-count">5.201 itens</span>
       </div>
 
       <div class="cards-grid" id="repos-grid"></div>
@@ -245,7 +254,7 @@
 
   <footer class="footer">
     <div class="container footer-inner">
-      <p>Catálogo em português no padrão <strong>Studio Lookbook Editorial</strong> (Bricolage Grotesque + Inter). Dados coletados de <a href="https://toolcatch.app/mcp-skills/" target="_blank" rel="noopener">toolcatch.app/mcp-skills</a>.</p>
+      <p>Catálogo em português no padrão <strong>Studio Lookbook Editorial</strong> (Bricolage Grotesque + Inter). Dados coletados de <a href="https://toolcatch.app/tools/" target="_blank" rel="noopener">toolcatch.app/tools</a> e <a href="https://toolcatch.app/mcp-skills/" target="_blank" rel="noopener">toolcatch.app/mcp-skills</a>.</p>
       <p>Revise sempre o código e as permissões de cada repositório antes de instalar no seu agente.</p>
     </div>
   </footer>

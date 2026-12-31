@@ -1,5 +1,6 @@
 (() => {
   const PAGE_SIZE = 60;
+  const FEAT_PAGE_SIZE = 24;
   const STORAGE_KEY = 'catalogo-mcp-skills-v1';
 
   const PRICE_LABELS = {
@@ -17,6 +18,7 @@
     price: 'all',
     query: '',
     sort: 'stars',
+    featLimit: FEAT_PAGE_SIZE,
     visibleLimit: PAGE_SIZE
   };
 
@@ -162,6 +164,7 @@
     $('#pc-gratuita').textContent = formatNum(data.meta.pricingCounts.gratuita || 0);
     $('#pc-freemium').textContent = formatNum(data.meta.pricingCounts.freemium || 0);
     $('#pc-paga-uso').textContent = formatNum(data.meta.pricingCounts['paga-uso'] || 0);
+    $('#pc-paga').textContent = formatNum(data.meta.pricingCounts.paga || 0);
 
     document.querySelectorAll('#price-filters .filter-chip').forEach((btn) => {
       const active = btn.dataset.price === state.price;
@@ -195,7 +198,7 @@
           <div class="card-top">
             ${avatarHtml(item)}
             <div class="card-identity">
-              <div class="card-owner">${esc(item.maker)} · Destaque verificado</div>
+              <div class="card-owner">${esc(item.maker)} · ${esc(item.origin || 'Destaque verificado')}</div>
               <h3 class="card-title">${esc(item.name)}</h3>
             </div>
           </div>
@@ -393,9 +396,21 @@
 
     const featGrid = $('#featured-grid');
     const featEmpty = $('#featured-empty');
-    featGrid.innerHTML = filteredFeatured.map(cardFeaturedHtml).join('');
+    const featSlice = filteredFeatured.slice(0, state.featLimit);
+    featGrid.innerHTML = featSlice.map(cardFeaturedHtml).join('');
     featEmpty.hidden = filteredFeatured.length > 0;
     bindCardOpeners(featGrid);
+
+    const featPager = $('#featured-pager');
+    if (filteredFeatured.length > state.featLimit) {
+      featPager.hidden = false;
+      const featRem = filteredFeatured.length - featSlice.length;
+      $('#feat-load-more').textContent = `Carregar mais ${Math.min(FEAT_PAGE_SIZE, featRem)}`;
+      $('#feat-load-all').textContent = `Mostrar todas (${formatNum(filteredFeatured.length)})`;
+      $('#feat-pager-info').textContent = `Exibindo ${formatNum(featSlice.length)} de ${formatNum(filteredFeatured.length)} ferramentas verificadas.`;
+    } else {
+      featPager.hidden = true;
+    }
 
     const reposGrid = $('#repos-grid');
     const reposEmpty = $('#repos-empty');
@@ -449,9 +464,20 @@
       state.price = 'all';
       state.query = '';
       state.sort = 'stars';
+      state.featLimit = FEAT_PAGE_SIZE;
       state.visibleLimit = PAGE_SIZE;
       searchInput.value = '';
       $('#sort-select').value = 'stars';
+      renderAll();
+    });
+
+    $('#feat-load-more').addEventListener('click', () => {
+      state.featLimit += FEAT_PAGE_SIZE;
+      renderAll();
+    });
+
+    $('#feat-load-all').addEventListener('click', () => {
+      state.featLimit = 5000;
       renderAll();
     });
 
@@ -461,7 +487,7 @@
     });
 
     $('#load-all').addEventListener('click', () => {
-      state.visibleLimit = 5000;
+      state.visibleLimit = 10000;
       renderAll();
     });
 
@@ -486,7 +512,7 @@
       $('#meta-updated').textContent = `Atualizado em ${data.meta.updatedAt}`;
       $('#stat-total').textContent = formatNum(data.meta.totalAll);
       $('#stat-free').textContent = formatNum(data.meta.pricingCounts.gratuita || 0);
-      $('#stat-freemium').textContent = formatNum((data.meta.pricingCounts.freemium || 0) + (data.meta.pricingCounts['paga-uso'] || 0));
+      $('#stat-freemium').textContent = formatNum((data.meta.pricingCounts.freemium || 0) + (data.meta.pricingCounts['paga-uso'] || 0) + (data.meta.pricingCounts.paga || 0));
       $('#stat-niches').textContent = formatNum(data.niches.length);
 
       bindEvents();
