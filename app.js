@@ -121,15 +121,22 @@
     return true;
   }
 
-  function sortRepos(list) {
+  function sortItems(list, isFeatured = false) {
     const arr = [...list];
     if (state.sort === 'name') {
-      arr.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+      arr.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }));
     } else if (state.sort === 'free') {
       const rank = { gratuita: 0, freemium: 1, 'paga-uso': 2, paga: 3 };
-      arr.sort((a, b) => (rank[a.pricing] - rank[b.pricing]) || (b.stars - a.stars));
+      arr.sort((a, b) => {
+        const diff = (rank[a.pricing] ?? 9) - (rank[b.pricing] ?? 9);
+        if (diff !== 0) return diff;
+        if (isFeatured) return a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' });
+        return (b.stars || 0) - (a.stars || 0);
+      });
     } else {
-      arr.sort((a, b) => b.stars - a.stars);
+      if (!isFeatured) {
+        arr.sort((a, b) => (b.stars || 0) - (a.stars || 0));
+      }
     }
     return arr;
   }
@@ -415,6 +422,8 @@
     if (state.query.trim()) {
       parts.push(`Busca: "${state.query.trim()}"`);
     }
+    const SORT_LABELS = { stars: 'Mais estrelas / Destaques', name: 'Nome (A-Z)', free: 'Gratuitas primeiro' };
+    parts.push(`Ordem: ${SORT_LABELS[state.sort] || state.sort}`);
     note.textContent = `${parts.join(' · ')} · ${formatNum(totalShown)} resultado(s) encontrado(s).`;
   }
 
@@ -440,8 +449,8 @@
     renderNicheChips();
     renderPriceCounts();
 
-    const filteredFeatured = data.featured.filter(matchesFilters);
-    const filteredRepos = sortRepos(data.repos.filter(matchesFilters));
+    const filteredFeatured = sortItems(data.featured.filter(matchesFilters), true);
+    const filteredRepos = sortItems(data.repos.filter(matchesFilters), false);
     const totalFiltered = filteredFeatured.length + filteredRepos.length;
 
     $('#active-count').textContent = `${formatNum(totalFiltered)} exibido(s)`;
@@ -494,6 +503,7 @@
     const searchForm = $('#search-form');
     const applySearch = (shouldScroll = false) => {
       state.query = searchInput.value;
+      state.sort = $('#sort-select').value;
       state.featLimit = FEAT_PAGE_SIZE;
       state.visibleLimit = PAGE_SIZE;
       renderAll();
@@ -524,6 +534,8 @@
 
     $('#sort-select').addEventListener('change', (e) => {
       state.sort = e.target.value;
+      state.featLimit = FEAT_PAGE_SIZE;
+      state.visibleLimit = PAGE_SIZE;
       renderAll();
     });
 
